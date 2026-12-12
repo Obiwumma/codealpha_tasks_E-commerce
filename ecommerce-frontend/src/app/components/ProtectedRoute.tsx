@@ -1,36 +1,28 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../store/authStore';
+import { useMounted } from '../hooks/useMounted';
+import { BallIcon } from './Icons';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const token = useAuthStore((state) => state.token); // Pull token from your Zustand store
-  
-  // We use this state to prevent hydration mismatches between server and client
-  const [isMounted, setIsMounted] = useState(false);
+  const token = useAuthStore((state) => state.token);
+  const mounted = useMounted();
 
   useEffect(() => {
-    setIsMounted(true);
-    
-    // If there is no token, teleport them to the login page
-    if (!token) {
-      router.push('/login');
-    }
-  }, [token, router]);
+    if (mounted && !token) router.replace('/login');
+  }, [mounted, token, router]);
 
-  // While checking the token, or if no token exists, show nothing (or a loading spinner)
-  if (!isMounted || !token) {
+  if (!mounted || !token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <p className="text-black font-bold uppercase tracking-widest text-sm animate-pulse">
-          Verifying Access...
-        </p>
+      <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4">
+        <BallIcon size={40} className="animate-bounce text-volt" />
+        <p className="eyebrow text-[0.7rem] text-steel">Checking your pass…</p>
       </div>
     );
   }
 
-  // If token exists, render the protected page!
   return <>{children}</>;
 }

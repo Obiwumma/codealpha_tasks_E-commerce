@@ -1,143 +1,215 @@
 @import "tailwindcss";
 
-/* 1. Import your plugins (Make sure you npm install them first) */
 @plugin "@tailwindcss/forms";
 @plugin "@tailwindcss/container-queries";
 
-/* 2. Import your fonts */
-/* @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap'); */
+/* ==========================================================
+   LOCKERROOM — "Night Match" design tokens
+   Floodlit stadium dark, pitch green, chalk lines, volt accent.
+   ========================================================== */
+@theme {
+  --color-ink: #07090b;
+  --color-ink-2: #0d1114;
+  --color-ink-3: #151b1f;
+  --color-pitch: #0f4a32;
+  --color-pitch-deep: #072a1c;
+  --color-turf: #1d7a4f;
+  --color-volt: #d4ff3a;
+  --color-volt-dim: #a9cc2c;
+  --color-chalk: #f3f3ec;
+  --color-steel: #8a949c;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-flare: #ff4b2b;
+  --color-gold: #e9c46a;
 
-/* 3. Define your custom theme tokens */
-:root {
-  /* Colors */
-  --color-outline: #7e7576;
-  --color-surface-variant: #e2e2e2;
-  --color-surface-dim: #dadada;
-  --color-on-error: #ffffff;
-  --color-tertiary-fixed-dim: #c7c6c6;
-  --color-primary-fixed-dim: #c6c6c6;
-  --color-on-secondary-fixed: #1a1c1c;
-  --color-inverse-on-surface: #f1f1f1;
-  --color-on-surface-variant: #4c4546;
-  --color-secondary: #5d5f5f;
-  --color-on-surface: #1a1c1c;
-  --color-secondary-fixed-dim: #c6c6c7;
-  --color-surface-bright: #f9f9f9;
-  --color-inverse-primary: #c6c6c6;
-  --color-on-tertiary-fixed: #1b1c1c;
-  --color-error: #ba1a1a;
-  --color-primary: #000000;
-  --color-on-primary-fixed: #1b1b1b;
-  --color-surface-container: #eeeeee;
-  --color-surface-container-highest: #e2e2e2;
-  --color-on-primary-fixed-variant: #474747;
-  --color-on-secondary: #ffffff;
-  --color-on-background: #1a1c1c;
-  --color-on-error-container: #93000a;
-  --color-background: #f9f9f9;
-  --color-surface-container-high: #e8e8e8;
-  --color-on-tertiary-fixed-variant: #464747;
-  --color-error-container: #ffdad6;
-  --color-outline-variant: #cfc4c5;
-  --color-on-secondary-container: #616363;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f4f3f3;
-  --color-on-secondary-fixed-variant: #454747;
-  --color-primary-container: #1b1b1b;
-  --color-tertiary: #000000;
-  --color-on-primary: #ffffff;
-  --color-on-tertiary-container: #848484;
-  --color-tertiary-container: #1b1c1c;
-  --color-on-tertiary: #ffffff;
-  --color-tertiary-fixed: #e3e2e2;
-  --color-surface-tint: #5e5e5e;
-  --color-inverse-surface: #2f3131;
-  --color-primary-fixed: #e2e2e2;
-  --color-secondary-fixed: #e2e2e2;
-  --color-surface: #f9f9f9;
-  --color-secondary-container: #dfe0e0;
-  --color-on-primary-container: #848484;
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 
-  /* Spacing */
-  --spacing-margin-mobile: 16px;
-  --spacing-unit: 4px;
-  --spacing-gutter: 1px;
-  --spacing-margin-desktop: 40px;
-  --spacing-stack-lg: 64px;
-  --spacing-stack-md: 24px;
-  --spacing-container-max: 1440px;
-  --spacing-stack-sm: 8px;
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-rise: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-sweep: sweep 9s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-bump: bump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-toast: toast-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
-  /* Font Families */
-  --font-body-md: "Inter", sans-serif;
-  --font-label-xs: "Inter", sans-serif;
-  --font-headline-lg-mobile: "Inter", sans-serif;
-  --font-headline-lg: "Inter", sans-serif;
-  --font-display-xl: "Inter", sans-serif;
-  --font-body-lg: "Inter", sans-serif;
-  --font-headline-md: "Inter", sans-serif;
-  --font-action-sm: "Inter", sans-serif;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sweep {
+    0%, 100% { transform: rotate(-18deg); opacity: 0.55; }
+    50% { transform: rotate(-6deg); opacity: 0.9; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-14px) rotate(2deg); }
+  }
+  @keyframes bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.45); }
+    100% { transform: scale(1); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
 }
 
-/* 4. Map your composite text sizes into v4 utilities */
- text-body-md {
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: 0;
-  font-weight: 400;
+/* ---------- Base ---------- */
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
 }
- text-label-xs {
-  font-size: 10px;
-  line-height: 1;
-  letter-spacing: 0.1em;
-  font-weight: 500;
+
+body {
+  background: var(--color-ink);
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
 }
- text-headline-lg-mobile {
-  font-size: 36px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+
+::selection {
+  background: var(--color-volt);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-volt);
+  outline-offset: 3px;
+}
+
+/* ---------- Reusable atmosphere ---------- */
+/* In a layer so Tailwind utilities (pl-11, border-r-0, …) can still override. */
+@layer components {
+
+/* Film grain that keeps big dark areas from looking flat */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Mowed-stripe turf */
+.turf {
+  background-color: var(--color-pitch-deep);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.025) 0 80px,
+    transparent 80px 160px
+  );
+}
+
+/* Stitched kit-number display type */
+.kit-type {
+  font-family: var(--font-display);
   font-weight: 800;
-}
- text-headline-lg {
-  font-size: 48px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-weight: 800;
-}
- text-display-xl {
-  font-size: 80px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-weight: 900;
-}
- text-body-lg {
-  font-size: 18px;
-  line-height: 1.6;
-  letter-spacing: 0;
-  font-weight: 400;
-}
- text-headline-md {
-  font-size: 32px;
-  line-height: 1.2;
+  text-transform: uppercase;
   letter-spacing: -0.01em;
-  font-weight: 700;
-}
- text-action-sm {
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: 0.2em;
-  font-weight: 700;
+  line-height: 0.88;
 }
 
-/* 5. Brutalist resets */
-* {
-  border-radius: 0 !important;
+.outline-type {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(243 243 236 / 0.55);
 }
 
-input:focus {
+/* Small uppercase label */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* Angled sports-cut edges */
+.cut-corner {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+.cut-both {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* Product card sheen on hover */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.group:hover .sheen::before {
+  transform: translateX(120%);
+}
+
+/* Scroll reveal (driven by <Reveal />) */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Form fields in the dark theme */
+.field {
+  width: 100%;
+  background: var(--color-ink-2);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: var(--color-chalk);
+  padding: 0.95rem 1rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.field::placeholder {
+  color: rgb(243 243 236 / 0.38);
+}
+.field:focus {
   outline: none;
-  box-shadow: none !important;
-  border-width: 2px !important;
-  border-color: #000000 !important;
+  border-color: var(--color-volt);
+  box-shadow: 0 0 0 3px rgb(212 255 58 / 0.15);
+  background: var(--color-ink-3);
+}
+
+}
+
+/* Thin custom scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

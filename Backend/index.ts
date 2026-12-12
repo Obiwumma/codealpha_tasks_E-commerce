@@ -6,7 +6,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { orders, users } from './src/db/schema.js';
 
 // 2. Import the Drizzle function specifically for Postgres.js
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 // --- DATABASE SETUP ---
 import { db } from './src/db/index.js'  
@@ -29,6 +29,13 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
 
 // 3. Define the port we want our server to listen on
 const port = process.env.PORT || 3000;
+
+// Where Stripe sends shoppers back to. Set CLIENT_URL in production
+// (e.g. https://your-store.vercel.app); otherwise the request's Origin is used.
+const resolveClientUrl = (req: Request) =>
+  (process.env.CLIENT_URL || req.headers.origin || 'http://localhost:3001').replace(/\/$/, '');
+
+const ALLOWED_SIZES = new Set(['S', 'M', 'L', 'XL', 'XXL']);
 
 // ==========================================
 // 🚨 GLOBAL MIDDLEWARE (MUST BE AT THE TOP)
@@ -126,7 +133,14 @@ app.get('/api/products/:id', async (req: Request, res: Response) => {
 // Registration
 app.post('/api/auth/register', async (req: Request, res: Response) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
+
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
 
     // Check if user exists
     const existingUser = await db.select().from(users).where(eq(users.email, email));
@@ -138,7 +152,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     // FIX: If 'name' is not provided by the frontend, extract the part of the email before the '@' to use as the name.
-    const finalName = name || email.split('@')[0];
+    const finalName = (typeof name === 'string' && name.trim()) || email.split('@')[0] || 'Player';
 
     const [newUser] = await db.insert(users).values({
       name: finalName, // Use the fallback name here
@@ -162,7 +176,10 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
 // Login process
 app.post('/api/auth/login', async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: "Email and password are required." });
+    }
 
     const userArray = await db.select().from(users).where(eq(users.email, email));
     const user = userArray[0];
@@ -242,33 +259,71 @@ app.get('/api/orders/me', verifyToken, async (req: Request, res: Response) => {
 
 app.post('/api/checkout', async (req: Request, res: Response) => {
   try {
-    const { items } = req.body;
-    const lineItems = items.map((item: any) => {
+    const items = req.body?.items;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: "Your bag is empty." });
+    }
+
+    // Never trust prices sent by the browser: look every product up in the
+    // database and charge the stored price.
+    const requested = items.map((item: any) => ({
+      id: Number(item.id),
+      quantity: Math.floor(Number(item.quantity)),
+      size: ALLOWED_SIZES.has(item.size) ? String(item.size) : null,
+    }));
+    if (requested.some((i) => !Number.isInteger(i.id) || i.quantity < 1 || i.quantity > 50)) {
+      return res.status(400).json({ error: "Invalid items in bag." });
+    }
+
+    const ids = [...new Set(requested.map((i) => i.id))];
+    const found = await db.select().from(products).where(inArray(products.id, ids));
+    const byId = new Map(found.map((p) => [p.id, p]));
+
+    // Check stock across all sizes of the same product.
+    const unitsPerProduct = new Map<number, number>();
+    for (const i of requested) unitsPerProduct.set(i.id, (unitsPerProduct.get(i.id) ?? 0) + i.quantity);
+    for (const [id, units] of unitsPerProduct) {
+      const product = byId.get(id);
+      if (!product) return res.status(400).json({ error: "An item in your bag is no longer available." });
+      if (units > product.stockQuantity) {
+        return res.status(409).json({
+          error: product.stockQuantity > 0
+            ? `Only ${product.stockQuantity} of "${product.title}" left in stock.`
+            : `"${product.title}" is sold out.`,
+        });
+      }
+    }
+
+    const lineItems = requested.map((i) => {
+      const product = byId.get(i.id)!;
+      const image = /^https:\/\//.test(product.imageUrl) ? [product.imageUrl] : undefined;
       return {
         price_data: {
           currency: 'usd',
           product_data: {
-            name: item.title,
-            images: [item.imageUrl], 
+            name: i.size ? `${product.title} (Size ${i.size})` : product.title,
+            ...(image ? { images: image } : {}),
+            metadata: { productId: String(product.id), size: i.size ?? '' },
           },
-          unit_amount: Math.round(Number(item.price) * 100),
+          unit_amount: Math.round(Number(product.price) * 100),
         },
-        quantity: item.quantity,
+        quantity: i.quantity,
       };
     });
 
+    const clientUrl = resolveClientUrl(req);
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: lineItems,
       mode: 'payment',
-      success_url: 'http://localhost:3001/success',
-      cancel_url: 'http://localhost:3001/cart',
+      success_url: `${clientUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${clientUrl}/cart?canceled=1`,
     });
 
     res.json({ url: session.url });
   } catch (error: any) {
     console.error("Stripe Checkout Error:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: "Checkout is unavailable right now. Please try again." });
   }
 });
 

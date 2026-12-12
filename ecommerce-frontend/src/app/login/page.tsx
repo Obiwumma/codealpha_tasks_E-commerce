@@ -1,15 +1,40 @@
-"use client";
+'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '../store/authStore';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { API_URL } from '../lib/api';
+import { useAuthStore } from '../store/authStore';
+import { toast } from '../store/toastStore';
+import AuthShell from '../components/AuthShell';
+import { ArrowRightIcon, BallIcon } from '../components/Icons';
 
 export default function SignInPage() {
+  return (
+    <AuthShell
+      image="https://i.pinimg.com/736x/fb/77/b8/fb77b8e004022ba816c40c8d2e37005d.jpg"
+      kicker="Back in the dressing room"
+      headline={
+        <>
+          Suit up.
+          <br />
+          <span className="outline-type">Step out.</span>
+        </>
+      }
+    >
+      <Suspense>
+        <SignInForm />
+      </Suspense>
+    </AuthShell>
+  );
+}
+
+function SignInForm() {
   const router = useRouter();
+  const params = useSearchParams();
   const setAuthData = useAuthStore((state) => state.login);
-  
-  // Form States
+  const justRegistered = params.get('registered') === 'true';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -21,134 +46,108 @@ export default function SignInPage() {
     setError('');
 
     try {
-      const res = await fetch('https://ecommerce-api-1uf6.onrender.com/api/auth/login', {
+      const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Authentication failed');
 
-      const data = await res.json();
-  
-      if (!res.ok) {
-        throw new Error(data.error || 'Authentication failed');
-      }
-
-      // Write token and user data to Zustand + LocalStorage instantly
       setAuthData(data.user, data.token);
-      
-      // Teleport user to home page
+      toast({ title: `Welcome back, ${data.user?.name ?? 'legend'}`, tone: 'success' });
       router.push('/');
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('An unexpected error occurred');
-      }
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? 'Couldn’t reach the server. The API may be waking up; try again in a few seconds.'
+          : err instanceof Error
+            ? err.message
+            : 'An unexpected error occurred',
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans overflow-hidden">
-      
-      {/* Left Panel: Image */}
-      <div className="relative hidden md:block w-1/2 h-screen bg-black">
-        {/* Top Left Text */}
-        <div className="absolute top-10 left-10 z-10">
-          {/* <h1 className="text-3xl font-bold text-white tracking-tight drop-shadow-md">
-            Locker Room
-          </h1> */}
-        </div>
-        
-        {/* Background Image */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img 
-          src="https://i.pinimg.com/736x/fb/77/b8/fb77b8e004022ba816c40c8d2e37005d.jpg" 
-          alt="Dark Locker Room" 
-          className="w-full h-full object-cover object-center opacity-90"
-        />
-        {/* Subtle dark gradient to ensure text readability and match the moody vibe */}
-        <div className="absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-black/60 pointer-events-none"></div>
-      </div>
+    <>
+      <p className="eyebrow text-volt">Sign in</p>
+      <h1 className="kit-type mt-3 text-6xl">Welcome back</h1>
+      <p className="mt-3 text-steel">Track orders and check out faster.</p>
 
-      {/* Right Panel: Form */}
-      <div className="w-full md:w-1/2 h-screen flex items-center justify-center p-6 bg-white overflow-y-auto">
-        
-        <div className="w-full max-w-125 border border-gray-400 p-10 md:p-14 bg-white">
-          
-          <div className="mb-8">
-            <h2 className="text-[28px] font-medium text-black tracking-normal">
-              Welcome back
-            </h2>
+      {justRegistered && (
+        <p className="mt-6 border border-volt/40 bg-volt/10 p-3 text-sm text-volt">
+          Account created. Sign in to pull on your first kit.
+        </p>
+      )}
+
+      <form onSubmit={handleSignIn} className="mt-8 flex flex-col gap-4">
+        {error && (
+          <div role="alert" className="border border-flare/50 bg-flare/10 p-3 text-sm text-flare">
+            {error}
           </div>
+        )}
 
-          <form onSubmit={handleSignIn} className="flex flex-col gap-6 w-full">
-            
-            {/* Display Error Message if any */}
-            {error && (
-              <div className="p-3 border border-red-500 bg-red-50 text-red-700 text-sm font-medium">
-                {error}
-              </div>
-            )}
+        <label className="block">
+          <span className="eyebrow mb-2 block text-[0.65rem] text-chalk/60">Email</span>
+          <input
+            className="field"
+            id="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@email.com"
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
 
-            {/* Email Field */}
-            <input 
-              className="w-full border border-gray-400 bg-white p-4 text-sm text-black placeholder:text-gray-600 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all rounded-none" 
-              id="email" 
-              name="email" 
-              placeholder="Email" 
-              required 
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+        <label className="block">
+          <span className="eyebrow mb-2 flex justify-between text-[0.65rem] text-chalk/60">
+            Password
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('johndoe@email.com');
+                setPassword('pass1234');
+              }}
+              className="normal-case tracking-normal text-volt hover:underline"
+            >
+              Use test account
+            </button>
+          </span>
+          <input
+            className="field"
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            required
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
 
-            {/* Password Field */}
-            <input 
-              className="w-full border border-gray-400 bg-white p-4 text-sm text-black placeholder:text-gray-600 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all rounded-none" 
-              id="password" 
-              name="password" 
-              placeholder="Password" 
-              required 
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+        <button
+          disabled={loading}
+          type="submit"
+          className="group mt-4 flex h-14 items-center justify-center gap-3 bg-volt text-ink transition-colors hover:bg-chalk disabled:cursor-wait disabled:opacity-80"
+        >
+          {loading ? <BallIcon size={20} className="animate-spin text-ink" /> : null}
+          <span className="kit-type text-xl">{loading ? 'Signing in…' : 'Sign in'}</span>
+          {!loading && <ArrowRightIcon className="transition-transform group-hover:translate-x-1" />}
+        </button>
 
-            {/* Action Button */}
-            <div className="mt-2 flex flex-col gap-3">
-              
-              {/* Test Mode Login Filler */}
-              <div className="flex justify-end -mt-6 z-10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('johndoe@email.com');
-                    setPassword('pass1234');
-                  }}
-                  className="text-sm text-gray-800 hover:text-black transition-colors"
-                >
-                  Use test account
-                </button>
-              </div>
-
-              <button 
-                disabled={loading}
-                className="w-full py-4 bg-black text-white text-sm font-medium hover:bg-gray-800 transition-colors duration-200 disabled:opacity-70 disabled:cursor-not-allowed rounded-none mb-1" 
-                type="submit"
-              >
-                {loading ? 'Signing In...' : 'Sign In'}
-              </button>
-              
-              <Link href={"/register"} className="text-sm font-bold hover:text-gray-700 transition-colors text-center">
-                Don&apos;t have an account? Register here
-              </Link>
-            </div>
-
-          </form>
-        </div>
-      </div>
-    </div>
+        <p className="mt-2 text-center text-sm text-steel">
+          New to the squad?{' '}
+          <Link href="/register" className="font-semibold text-chalk underline decoration-volt underline-offset-4 hover:text-volt">
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </>
   );
 }

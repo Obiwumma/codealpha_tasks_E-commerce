@@ -1,13 +1,15 @@
-"use client";
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { API_URL } from '../lib/api';
+import AuthShell from '../components/AuthShell';
+import { ArrowRightIcon, BallIcon } from '../components/Icons';
 
 export default function RegisterPage() {
   const router = useRouter();
-  
-  // Local state aligned with the new UI design
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -15,133 +17,131 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); 
-    
-    // Quick validation to ensure passwords match before sending
+    e.preventDefault();
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError('Passwords do not match.');
       return;
     }
 
     setLoading(true);
     setError('');
-
     try {
-      // Send the data to your Express backend
-      const res = await fetch('https://ecommerce-api-1uf6.onrender.com/api/auth/register', {
+      const res = await fetch(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // Sending email and password based on the visual form fields
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ name: name.trim() || undefined, email, password }),
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to register');
-      }
-
-      // If successful, send them to the login page
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to register');
       router.push('/login?registered=true');
-      
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("An unexpected error occurred");
-      }
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? 'Couldn’t reach the server. Try again in a few seconds.'
+          : err instanceof Error
+            ? err.message
+            : 'An unexpected error occurred',
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans overflow-hidden">
-      
-      {/* Left Panel: Image */}
-      <div className="relative hidden md:block w-1/2 h-screen">
-        {/* Absolute Title positioned over the image */}
-        <div className="absolute top-8 left-10 z-10">
-          {/* <h1 className="text-4xl font-extrabold text-black tracking-tight">
-            Locker Room
-          </h1> */}
-        </div>
-        
-        {/* Background Image */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img 
-          src="https://i.pinimg.com/1200x/3b/2b/20/3b2b20b5364bb5cad0b518e8889d3637.jpg" 
-          alt="Locker Room" 
-          className="w-full h-full object-cover"
-        />
-        {/* Optional: Slight red/dark tint overlay to match the vibe of your provided image */}
-        <div className="absolute inset-0 bg-red-900/20 mix-blend-multiply pointer-events-none"></div>
-      </div>
+    <AuthShell
+      image="https://i.pinimg.com/1200x/3b/2b/20/3b2b20b5364bb5cad0b518e8889d3637.jpg"
+      kicker="Your name on the team sheet"
+      headline={
+        <>
+          Join the
+          <br />
+          <span className="outline-type">squad.</span>
+        </>
+      }
+    >
+      <p className="eyebrow text-volt">Register</p>
+      <h1 className="kit-type mt-3 text-6xl">Create account</h1>
+      <p className="mt-3 text-steel">Save your details, follow your orders, check out faster.</p>
 
-      {/* Right Panel: Form */}
-      <div className="w-full md:w-1/2 h-screen flex items-center justify-center p-6 bg-white overflow-y-auto">
-        
-        <div className="w-full max-w-125 border border-gray-400 p-10 md:p-14">
-          <h2 className="text-[28px] font-medium text-black mb-8">
-            Create an account
-          </h2>
-          
-          {/* Error Display */}
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 mb-6 text-sm border border-red-200">
-              {error}
-            </div>
-          )}
+      <form onSubmit={handleRegister} className="mt-8 flex flex-col gap-4">
+        {error && (
+          <div role="alert" className="border border-flare/50 bg-flare/10 p-3 text-sm text-flare">
+            {error}
+          </div>
+        )}
 
-          <form onSubmit={handleRegister} className="flex flex-col gap-6">
-            
-            {/* Email Field - Full Width */}
-            <input 
-              type="email" 
-              placeholder="Email"
+        <label className="block">
+          <span className="eyebrow mb-2 block text-[0.65rem] text-chalk/60">Name (as on the back of the shirt)</span>
+          <input
+            className="field"
+            autoComplete="name"
+            placeholder="e.g. Okafor"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          <span className="eyebrow mb-2 block text-[0.65rem] text-chalk/60">Email</span>
+          <input
+            type="email"
+            autoComplete="email"
+            placeholder="you@email.com"
+            required
+            className="field"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="eyebrow mb-2 block text-[0.65rem] text-chalk/60">Password</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              placeholder="8+ characters"
               required
-              className="w-full border border-gray-400 p-4 text-black placeholder-gray-500 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              className="field"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
-            
-            {/* Password Row - Half Width */}
-            <div className="flex flex-col sm:flex-row gap-6">
-              <input 
-                type="password" 
-                placeholder="Password"
-                required
-                className="w-full border border-gray-400 p-4 text-black placeholder-gray-500 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              
-              <input 
-                type="password" 
-                placeholder="Confirm password"
-                required
-                className="w-full border border-gray-400 p-4 text-black placeholder-gray-500 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </div>
-
-            {/* Submit Button */}
-            <button 
-              type="submit" 
-              disabled={loading}
-              className="w-full bg-black text-white font-medium py-4 mt-2 text-sm transition-colors hover:bg-gray-800 disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Creating...' : 'Create Account'}
-            </button>
-            <Link href={"/login"} className="text-sm font-bold hover:text-gray-700 transition-colors">
-              Already have an account? Sign in here
-            </Link>
-
-          </form>
+          </label>
+          <label className="block">
+            <span className="eyebrow mb-2 block text-[0.65rem] text-chalk/60">Confirm</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              placeholder="Repeat password"
+              required
+              className="field"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </label>
         </div>
 
-      </div>
-    </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="group mt-4 flex h-14 items-center justify-center gap-3 bg-volt text-ink transition-colors hover:bg-chalk disabled:cursor-wait disabled:opacity-80"
+        >
+          {loading && <BallIcon size={20} className="animate-spin text-ink" />}
+          <span className="kit-type text-xl">{loading ? 'Signing you up…' : 'Create account'}</span>
+          {!loading && <ArrowRightIcon className="transition-transform group-hover:translate-x-1" />}
+        </button>
+
+        <p className="mt-2 text-center text-sm text-steel">
+          Already in the squad?{' '}
+          <Link href="/login" className="font-semibold text-chalk underline decoration-volt underline-offset-4 hover:text-volt">
+            Sign in
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 }
