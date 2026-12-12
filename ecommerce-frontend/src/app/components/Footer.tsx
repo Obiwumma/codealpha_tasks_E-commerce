@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { BallIcon } from './Icons';
-import Newsletter from './Newsletter';
 
 const COLUMNS = [
   {
@@ -46,9 +45,6 @@ export default function Footer() {
             Premium football jerseys for the terraces, the five-a-side and everywhere in between. Pull on the
             colours.
           </p>
-          <div className="mt-8">
-            <Newsletter />
-          </div>
         </div>
 
         {COLUMNS.map((col) => (

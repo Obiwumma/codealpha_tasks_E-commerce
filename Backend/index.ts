@@ -3,10 +3,10 @@ import "dotenv/config";
 import express, { type Request, type Response, type NextFunction } from 'express';
 
 // 1. Import the Postgres driver
-import { orders, users } from './src/db/schema.js';
+import { orders, orderItems, users } from './src/db/schema.js';
 
 // 2. Import the Drizzle function specifically for Postgres.js
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 // --- DATABASE SETUP ---
 import { db } from './src/db/index.js'  
@@ -64,16 +64,41 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req: 
     const session = event.data.object;
     
     try {
-      const dollars = (session.amount_total! / 100).toString();
+      const dollars = ((session.amount_total ?? 0) / 100).toString();
 
-      await db.insert(orders).values({
+      // onConflictDoNothing: Stripe can resend the same webhook, so never save an order twice.
+      const [order] = await db.insert(orders).values({
         customerName: session.customer_details?.name || 'Guest User',
         customerEmail: session.customer_details?.email || 'guest@example.com',
         totalAmount: dollars,
         status: 'PAID',
         stripeSessionId: session.id,
-      });
-      
+      }).onConflictDoNothing().returning();
+
+      if (order) {
+        // Record what was bought (product, quantity, price paid) and reduce stock.
+        const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
+          limit: 100,
+          expand: ['data.price.product'],
+        });
+        for (const line of lineItems.data) {
+          const product = line.price?.product;
+          const productId = Number(typeof product === 'object' && product && 'metadata' in product ? product.metadata?.productId : NaN);
+          const quantity = line.quantity ?? 1;
+          if (!Number.isInteger(productId)) continue;
+
+          await db.insert(orderItems).values({
+            orderId: order.id,
+            productId,
+            quantity,
+            price: ((line.price?.unit_amount ?? 0) / 100).toString(),
+          });
+          await db.update(products)
+            .set({ stockQuantity: sql`GREATEST(${products.stockQuantity} - ${quantity}, 0)` })
+            .where(eq(products.id, productId));
+        }
+      }
+
       console.log(` Order saved securely for ${session.customer_details?.name}`);
     } catch (dbError) {
       console.error(" CRITICAL: Payment succeeded, but database failed!", dbError);
